@@ -1,0 +1,31 @@
+# Two containers: the app and its MongoDB database.
+#   docker compose up -d --build     start everything, then open http://localhost:5000
+#   docker compose down              stop (your data stays in the "mongo-data" volume)
+services:
+  mongo:
+    image: mongo:7
+    container_name: gold-cot-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"        # optional: lets tools like MongoDB Compass connect from your PC
+    volumes:
+      - mongo-data:/data/db
+
+  app:
+    build: .
+    container_name: gold-cot-app
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      # "mongo" is the name of the database service above. Docker makes that name work between containers.
+      MONGO_URI: mongodb://mongo:27017/gold_cot
+      # Optional screenshot import: set ANTHROPIC_API_KEY in your terminal or a root-level .env file.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+
+volumes:
+  mongo-data:
